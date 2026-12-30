@@ -80,16 +80,12 @@ class MarketHoursManager:
         self.ist_tz = ZoneInfo("Asia/Kolkata")
         self.market_open = dt_time(9, 15)
         self.market_close = dt_time(15, 30)
-        self.holidays = {
-            "2025-01-26", "2025-03-14", "2025-04-14", "2025-05-01",
-            "2025-08-15", "2025-10-02", "2025-11-01", "2025-11-15", "2025-12-25",
-            "2026-01-26", "2026-03-03", "2026-03-26", "2026-04-03", "2026-04-14",
-            "2026-05-01", "2026-08-15", "2026-10-02", "2026-10-20", "2026-11-09", "2026-12-25"
-        }
 
     def is_market_open(self) -> bool:
+        from app.config import AppConfig
+        holidays = set(getattr(AppConfig, "MARKET_HOLIDAYS", []))
         now_ist = datetime.now(self.ist_tz)
-        if now_ist.weekday() >= 5 or now_ist.date().isoformat() in self.holidays:
+        if now_ist.weekday() >= 5 or now_ist.date().isoformat() in holidays:
             return False
         return self.market_open <= now_ist.time() <= self.market_close
 

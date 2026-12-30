@@ -81,7 +81,7 @@ class DevelopmentConfig(Config):
     Enables debugging and disables security features not needed for local development.
     """
     DEBUG = True
-    SESSION_COOKIE_SECURE = False # Allow sessions over HTTP for local testing
+    SESSION_COOKIE_SECURE = False  # Allow sessions over HTTP for local testing
     
     # Use a simple, predictable secret key for development ONLY
     if Config.SECRET_KEY == 'your-production-secret-key':
@@ -95,12 +95,12 @@ class ProductionConfig(Config):
     Disables debugging and enforces stricter security settings.
     """
     DEBUG = False
-    SESSION_COOKIE_SECURE = True # Enforce HTTPS for all session cookies
-    SESSION_COOKIE_SAMESITE = 'None' # Allow cross-origin cookies (required for separate frontend/backend domains)
+    SESSION_COOKIE_SECURE = True  # Enforce HTTPS for all session cookies
+    SESSION_COOKIE_SAMESITE = 'None'  # Allow cross-origin cookies (required for separate frontend/backend domains)
 
     # Critical security check for production
     if not Config.SECRET_KEY or Config.SECRET_KEY == 'dev-secret-key-for-testing':
-         raise ValueError("FATAL ERROR: A strong, unique SECRET_KEY must be set for production.")
+        raise ValueError("FATAL ERROR: A strong, unique SECRET_KEY must be set for production.")
 
 
 # --- Configuration Selection ---
@@ -115,24 +115,42 @@ else:
     AppConfig = ProductionConfig
     print("INFO: Running in Production mode.")
 
-# --- Market Holidays Configuration (override via env) ---
-# Accept either:
+# --- Market Holidays Configuration ---
+# Default NSE weekday holidays (YYYY-MM-DD).
+# Note: 2027 dates are tentative until NSE issues its official circular.
+DEFAULT_MARKET_HOLIDAYS = [
+    # Remaining 2026 Holidays
+    "2026-11-24",  # Guru Nanak Jayanti (Today)
+    "2026-12-25",  # Christmas
+
+    # 2027 NSE Weekday Holidays (Tentative)
+    "2027-01-26",  # Republic Day
+    "2027-03-10",  # Id-ul-Fitr (Ramzan Eid)
+    "2027-03-22",  # Holi
+    "2027-03-26",  # Good Friday
+    "2027-04-14",  # Dr. Baba Saheb Ambedkar Jayanti
+    "2027-04-15",  # Ram Navami
+    "2027-04-19",  # Mahavir Jayanti
+    "2027-05-17",  # Bakri Id (Eid-ul-Adha)
+    "2027-06-15",  # Muharram
+    "2027-10-29",  # Diwali Laxmi Pujan
+]
+
+# Accept optional overrides/additions via:
 #  - MARKET_HOLIDAYS as a comma-separated list of YYYY-MM-DD dates, or
 #  - MARKET_HOLIDAYS_FILE pointing to a file with one YYYY-MM-DD per line.
-# If neither is provided, defaults to an empty list (so market_time can decide).
-import os
 _market_holidays_env = os.getenv('MARKET_HOLIDAYS', '').strip()
 _market_holidays_file = os.getenv('MARKET_HOLIDAYS_FILE', '').strip()
 
-_markets = []
+_markets = list(DEFAULT_MARKET_HOLIDAYS)
 if _market_holidays_env:
-    _markets = [d.strip() for d in _market_holidays_env.split(',') if d.strip()]
+    env_dates = [d.strip() for d in _market_holidays_env.split(',') if d.strip()]
+    _markets = list(dict.fromkeys(_markets + env_dates))
 
 if _market_holidays_file and os.path.exists(_market_holidays_file):
     try:
         with open(_market_holidays_file, 'r', encoding='utf-8') as fh:
             file_dates = [line.strip() for line in fh if line.strip()]
-            # file entries override/extend env values
             _markets = list(dict.fromkeys(_markets + file_dates))
     except Exception as e:
         print(f"WARNING: Failed to load MARKET_HOLIDAYS_FILE '{_market_holidays_file}': {e}")

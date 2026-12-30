@@ -413,20 +413,26 @@ def create_app():
         except Exception as e:
             logger.error(f"Error in disconnect handler: {e}", exc_info=True)
 
-    # --- CRITICAL FIX: Room Isolation Handlers ---
+    # --- Room Isolation Handlers (safe against disconnect race conditions) ---
     @socketio.on('join_room')
     def handle_join_room(data):
-        room = data.get('room')
+        room = (data or {}).get('room')
         if room:
-            join_room(room)
-            logger.debug(f"Client {request.sid} joined room: {room}")
+            try:
+                join_room(room)
+                logger.debug(f"Client {request.sid} joined room: {room}")
+            except ValueError:
+                logger.debug(f"Skipped join_room({room}): client {request.sid} already disconnected.")
 
     @socketio.on('leave_room')
     def handle_leave_room(data):
-        room = data.get('room')
+        room = (data or {}).get('room')
         if room:
-            leave_room(room)
-            logger.debug(f"Client {request.sid} left room: {room}")
+            try:
+                leave_room(room)
+                logger.debug(f"Client {request.sid} left room: {room}")
+            except ValueError:
+                logger.debug(f"Skipped leave_room({room}): client {request.sid} already disconnected.")
 
     logger.info("Flask application created and configured successfully.")
     return app
